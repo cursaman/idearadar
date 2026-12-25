@@ -2,10 +2,10 @@ import { test, expect } from "@playwright/test";
 import { ideas } from "../../lib/data";
 import { criteria, score, weights, type Mode } from "../../lib/ranking";
 test("all eligible recommendations have complete evidence and eight-week plans", () => {
-  expect(ideas).toHaveLength(24);
-  expect(new Set(ideas.map((i) => i.id)).size).toBe(24);
+  expect(ideas).toHaveLength(30);
+  expect(new Set(ideas.map((i) => i.id)).size).toBe(30);
   expect(new Set(ideas.flatMap((i) => i.sources.map((s) => s.url))).size).toBe(
-    20,
+    18,
   );
   for (const idea of ideas) {
     expect(idea.weeks, idea.id).toHaveLength(8);
@@ -28,7 +28,7 @@ test("all eligible recommendations have complete evidence and eight-week plans",
       expect(idea.scores[c.key]).toBeLessThanOrEqual(5);
     }
     for (const mode of Object.keys(weights) as Mode[]) {
-      expect(score(idea.scores, mode)).toBeGreaterThan(50);
+      expect(score(idea.scores, mode)).toBeGreaterThanOrEqual(60);
       expect(score(idea.scores, mode)).toBeLessThanOrEqual(100);
     }
   }
@@ -67,4 +67,35 @@ test("new categories, new plan export and saved progress work", async ({
   await expect(
     page.getByRole("button", { name: "1주차 완료 해제", exact: true }),
   ).toBeVisible();
+});
+test("AI rankings, customer search and review steps", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".app-shell")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  await expect(page.locator(".buyer")).toHaveCount(30);
+  await page.getByRole("button", { name: "AI 활용만 보기" }).click();
+  await expect(page.locator(".idea-row")).toHaveCount(18);
+  for (const name of [
+    "첫 매출 도전",
+    "반복 매출",
+    "성장 신호",
+    "사업성 추천",
+  ]) {
+    await page.getByRole("tab", { name, exact: true }).click();
+    const points = (
+      await page.locator(".score-cell strong").allTextContents()
+    ).map((x) => parseInt(x));
+    expect(points).toHaveLength(18);
+    expect(points.every((x, j) => x >= 60 && (!j || x <= points[j - 1]))).toBe(
+      true,
+    );
+  }
+  await page
+    .getByRole("textbox", { name: "아이템 검색" })
+    .fill("산업재 도매상");
+  await expect(page.locator(".buyer")).toHaveCount(1);
+  await page.locator(".idea-title").click();
+  await expect(page.locator(".workflow")).toContainText("사람이 검수할 일");
 });

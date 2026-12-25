@@ -1,3 +1,4 @@
+import { aiIdeas, flows, type Flow } from "./ai";
 import { packages } from "./packages";
 import { score, weights, type Mode } from "./ranking";
 import type { Scores } from "./ranking";
@@ -12,6 +13,7 @@ export type Source = {
   kind: "거래·발주" | "검색·설문" | "플랫폼 발표" | "시장 분석";
 };
 export type Idea = {
+  ai?: Flow;
   id: string;
   name: string;
   short: string;
@@ -818,8 +820,11 @@ const catalog: Idea[] = [
   },
   ...additionalIdeas,
   ...packages,
+  ...aiIdeas,
 ];
 
-export const ideas = catalog.filter((i) =>
-  (Object.keys(weights) as Mode[]).every((m) => score(i.scores, m) > 50),
-);
+export const ideas = catalog
+  .map((i) => ({ ...i, ai: i.ai ?? flows[i.id] }))
+  .filter((i) =>
+    (Object.keys(weights) as Mode[]).every((m) => score(i.scores, m) >= 60),
+  );

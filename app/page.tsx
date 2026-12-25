@@ -124,7 +124,7 @@ function Evidence({ value }: { value: Idea["evidence"] }) {
 }
 
 function exportPlan(idea: Idea) {
-  const content = `# ${idea.name}\n\n조사 기준: ${checked}\n평가 점수는 공개 기준에 따른 편집 평가이며 수익 예측이 아닙니다.\n\n## 고객\n${idea.customer}\n\n## 판매 상품\n${idea.product}\n\n## 검증용 가격 가설\n${idea.price}\n${idea.scope}\n\n## 추천 이유\n${idea.reason}\n\n## 주요 위험\n${idea.risk}\n\n## 8주 실행 계획\n${idea.weeks.map((w, i) => `\n### ${i + 1}주차 — ${w[0]}\n${w[1]}\n완료 결과물: ${w[2]}\n`).join("")}\n## 수익 기록\n실제 입금액, 환불, 도구비, 외주비, 작업시간을 별도 기록합니다.\n순현금 결과 = 입금액 - 환불 - 직접 비용. 세전이며 본인 노동비·세금은 별도 검토합니다.\n관심 응답이나 희망 예산을 매출로 기록하지 않습니다.\n\n## 확대 판단\n유료 고객의 실제 이용과 재구매 의사, 작업시간을 확인합니다. 결제가 없으면 고객·문제·가격을 재검토하고 광고·개발비 확대를 보류합니다.\n\n## 근거 자료\n${idea.sources.map((s) => `- ${s.publisher} / ${s.title} / ${s.date}\n  ${s.url}\n  관찰: ${s.finding}\n  한계: ${s.limit}`).join("\n")}\n`;
+  const content = `# ${idea.name}\n\n조사 기준: ${checked}\n평가 점수는 공개 기준에 따른 편집 평가이며 수익 예측이 아닙니다.\n\n## 주요 고객\n${idea.customer}\n\n## 판매 상품\n${idea.product}${idea.ai ? "\n\n## AI가 맡는 일\n" + idea.ai.task + "\n\n## 사람이 검수할 일\n" + idea.ai.review : ""}\n\n## 검증용 가격 가설\n${idea.price}\n${idea.scope}\n\n## 추천 이유\n${idea.reason}\n\n## 주요 위험\n${idea.risk}\n\n## 8주 실행 계획\n${idea.weeks.map((w, i) => `\n### ${i + 1}주차 — ${w[0]}\n${w[1]}\n완료 결과물: ${w[2]}\n`).join("")}\n## 수익 기록\n실제 입금액, 환불, 도구비, 외주비, 작업시간을 별도 기록합니다.\n순현금 결과 = 입금액 - 환불 - 직접 비용. 세전이며 본인 노동비·세금은 별도 검토합니다.\n관심 응답이나 희망 예산을 매출로 기록하지 않습니다.\n\n## 확대 판단\n유료 고객의 실제 이용과 재구매 의사, 작업시간을 확인합니다. 결제가 없으면 고객·문제·가격을 재검토하고 광고·개발비 확대를 보류합니다.\n\n## 근거 자료\n${idea.sources.map((s) => `- ${s.publisher} / ${s.title} / ${s.date}\n  ${s.url}\n  관찰: ${s.finding}\n  한계: ${s.limit}`).join("\n")}\n`;
   const url = URL.createObjectURL(
     new Blob([content], { type: "text/markdown;charset=utf-8" }),
   );
@@ -138,6 +138,7 @@ function exportPlan(idea: Idea) {
 export default function Home() {
   const [view, setView] = useState<View>("ranking");
   const [mode, setMode] = useState<Mode>("balanced");
+  const [onlyAI, setOnlyAI] = useState(false);
   const [category, setCategory] = useState("전체");
   const [query, setQuery] = useState("");
   const [saved, setSaved] = useState<string[]>([]);
@@ -198,9 +199,10 @@ export default function Home() {
       ideas
         .filter(
           (i) =>
+            (!onlyAI || !!i.ai) &&
             (view !== "saved" || saved.includes(i.id)) &&
             (category === "전체" || i.category === category) &&
-            `${i.name} ${i.short} ${i.customer} ${i.skill} ${i.category} ${i.product}`
+            `${i.name} ${i.short} ${i.customer} ${i.skill} ${i.category} ${i.product} ${i.ai ? "AI " + i.ai.task : ""}`
               .toLowerCase()
               .includes(query.toLowerCase()) &&
             (!profile ||
@@ -213,7 +215,7 @@ export default function Home() {
             score(b.scores, mode) - score(a.scores, mode) ||
             a.id.localeCompare(b.id),
         ),
-    [view, saved, category, query, profile, budget, hours, skill, mode],
+    [view, onlyAI, saved, category, query, profile, budget, hours, skill, mode],
   );
   function toggleSaved(id: string) {
     setSaved((old) =>
@@ -223,6 +225,7 @@ export default function Home() {
   function navigate(next: View) {
     setView(next);
     setCategory("전체");
+    setOnlyAI(false);
     setQuery("");
     setMobile(false);
   }
@@ -242,7 +245,7 @@ export default function Home() {
       return [...old, id];
     });
   }
-  const best = filtered.find((i) => i.id === "vercel-launch");
+  const highlights = filtered.filter((i) => i.ai);
   return (
     <div className="app-shell" data-ready={loaded}>
       <aside className={`sidebar ${mobile ? "is-open" : ""}`}>
@@ -390,7 +393,7 @@ export default function Home() {
               </h1>
               <p>
                 {view === "ranking"
-                  ? "고객과 판매 가격을 비교하고, 8주 계획으로 첫 매출을 실험하세요."
+                  ? "주요 고객과 제안 가격을 비교하고, AI 활용법과 8주 실행 계획을 확인하세요."
                   : view === "saved"
                     ? "저장한 아이템을 비교하고, 이번 주 실행할 하나를 골라보세요."
                     : view === "sources"
@@ -481,7 +484,7 @@ export default function Home() {
                       <IdeaIcon idea={i} />
                       <span className="tag">{i.category}</span>
                       <h2>{i.name}</h2>
-                      <p>{i.customer}</p>
+                      <p>주요 고객 · {i.customer}</p>
                       <div className="plan-progress">
                         <span>나의 진행 상황</span>
                         <strong>{n} / 8주</strong>
@@ -503,66 +506,48 @@ export default function Home() {
             </>
           ) : (
             <>
-              {view === "ranking" && (
-                <>
-                  {best && (
-                    <section className="spot">
-                      <div>
-                        <b>
-                          <Sparkles size={16} /> 신규 웹 패키지 · 시범 구축 89만
-                          원
-                        </b>
-                        <h2>
-                          카탈로그를 검색 가능한
-                          <br />
-                          홈페이지로 바꿔주세요
-                        </h2>
-                        <p>
-                          Vercel 배포 · 도메인 연결 · 구글과 네이버 SEO · 제품
-                          검색
-                        </p>
-                        <div className="spot-actions">
-                          <button onClick={() => openIdea(best, "plan")}>
-                            8주 계획 보기 <ArrowRight size={17} />
+              {view === "ranking" &&
+                !query &&
+                !profile &&
+                category === "전체" &&
+                !onlyAI && (
+                  <section className="ai-feature">
+                    <div>
+                      <b>
+                        <Sparkles size={17} /> AI 사업 추천
+                      </b>
+                      <h2>
+                        {modes.find((m) => m.id === mode)?.label} 기준
+                        <br />
+                        AI 상위 3개
+                      </h2>
+                      <button
+                        onClick={() => {
+                          setOnlyAI(true);
+                          window.scrollTo({ top: 0 });
+                        }}
+                      >
+                        AI 아이템 {highlights.length}개 보기{" "}
+                        <ArrowRight size={16} />
+                      </button>
+                    </div>
+                    <ol>
+                      {highlights.slice(0, 3).map((i, k) => (
+                        <li key={i.id}>
+                          <button onClick={() => openIdea(i)}>
+                            <em>0{k + 1}</em>
+                            <span>
+                              {i.name}
+                              <small>주요 고객 · {i.customer}</small>
+                            </span>
+                            <strong>{score(i.scores, mode)}점</strong>
+                            <ChevronRight size={17} />
                           </button>
-                          <button
-                            onClick={() => {
-                              setCategory("웹 패키지");
-                              setQuery("");
-                              document
-                                .querySelector(".ranking-section")
-                                ?.scrollIntoView();
-                            }}
-                          >
-                            웹 패키지 모아보기
-                          </button>
-                        </div>
-                      </div>
-                      <div className="mock" aria-hidden="true">
-                        <div>
-                          ● ● ● <em>parts.example</em>
-                        </div>
-                        <strong>제품 찾기</strong>
-                        <span>
-                          <Search size={16} />
-                          정밀 베어링 <i>검색</i>
-                        </span>
-                        <div className="parts">
-                          {["A-01", "A-02", "A-03"].map((n) => (
-                            <div key={n}>
-                              <div />
-                              {n}
-                            </div>
-                          ))}
-                        </div>
-                        <small>
-                          <Check size={17} /> 도메인 연결 완료
-                        </small>
-                      </div>
-                    </section>
-                  )}
-                </>
-              )}
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
               <section className="ranking-section" aria-label="아이템 순위">
                 <div className="section-heading">
                   <h2>
@@ -574,6 +559,17 @@ export default function Home() {
                     onClick={() => setDialog({ type: "method" })}
                   >
                     순위는 어떻게 정하나요? <CircleHelp size={14} />
+                  </button>
+                </div>
+                <div className="kind-tabs">
+                  <button
+                    aria-pressed={!onlyAI}
+                    onClick={() => setOnlyAI(false)}
+                  >
+                    전체 아이템
+                  </button>
+                  <button aria-pressed={onlyAI} onClick={() => setOnlyAI(true)}>
+                    <Sparkles size={15} /> AI 활용만 보기
                   </button>
                 </div>
                 <div className="ranking-toolbar">
@@ -647,7 +643,8 @@ export default function Home() {
                 <div className="ranking-context">
                   <span>{modes.find((m) => m.id === mode)?.desc}</span>
                   <span>
-                    모든 기준 50점 초과 · 가격은 제안 가설 · 점수는 편집 평가
+                    네 가지 순위 모두 60점 이상 · 가격은 제안 가설 · 점수는 편집
+                    평가
                   </span>
                 </div>
                 <div className="ranking-list">
@@ -656,7 +653,15 @@ export default function Home() {
                       <div className={`rank ${index === 0 ? "first" : ""}`}>
                         {String(index + 1).padStart(2, "0")}
                       </div>
-                      <IdeaIcon idea={i} />
+                      <div className="row-type">
+                        {i.ai && (
+                          <b>
+                            <Sparkles size={13} />
+                            AI 활용
+                          </b>
+                        )}
+                        {i.category}
+                      </div>
                       <div className="idea-main">
                         <div className="idea-title-line">
                           <button
@@ -666,6 +671,10 @@ export default function Home() {
                             {i.name}
                           </button>
                           <span className="category-pill">{i.category}</span>
+                        </div>
+                        <div className="buyer">
+                          <b>주요 고객</b>
+                          <span>{i.customer}</span>
                         </div>
                         <p>{i.short}</p>
                         <div className="offer-price">{i.price}</div>
@@ -743,6 +752,7 @@ export default function Home() {
                       onClick={() => {
                         setQuery("");
                         setCategory("전체");
+                        setOnlyAI(false);
                         setProfile(false);
                         if (view === "saved" && !saved.length)
                           navigate("ranking");
@@ -963,10 +973,18 @@ export default function Home() {
                           <small>/100 편집 평가</small>
                         </div>
                         <Evidence value={i.evidence} />
-                        <h4>누구에게</h4>
+                        <h4>주요 고객</h4>
                         <p>{i.customer}</p>
                         <h4>무엇을 판매하나요?</h4>
                         <p>{i.product}</p>
+                        {i.ai && (
+                          <>
+                            <h4>AI 활용</h4>
+                            <p>{i.ai.task}</p>
+                            <h4>사람이 검수할 일</h4>
+                            <p>{i.ai.review}</p>
+                          </>
+                        )}
                         <h4>실험 자원 가정</h4>
                         <p>
                           {i.budget}만 원 · 주 {i.hours}시간 · {i.skill}
@@ -1052,7 +1070,7 @@ export default function Home() {
                     <>
                       <div className="business-summary">
                         <div>
-                          <span>누가 돈을 내나요?</span>
+                          <span>주요 고객</span>
                           <p>{dialog.idea.customer}</p>
                         </div>
                         <div>
@@ -1064,6 +1082,18 @@ export default function Home() {
                           <p>{dialog.idea.model}</p>
                         </div>
                       </div>
+                      {dialog.idea.ai && (
+                        <div className="workflow">
+                          <div>
+                            <b>AI가 맡는 일</b>
+                            <p>{dialog.idea.ai.task}</p>
+                          </div>
+                          <div>
+                            <b>사람이 검수할 일</b>
+                            <p>{dialog.idea.ai.review}</p>
+                          </div>
+                        </div>
+                      )}
                       <div className="recommendation-note">
                         <Sparkles size={18} />
                         <div>
