@@ -8,7 +8,7 @@ test("ranking, search, sources and playbook are connected", async ({
   await expect(
     page.getByRole("heading", { name: "어떤 사업을 시작할까요?" }),
   ).toBeVisible();
-  await expect(page.locator(".idea-row")).toHaveCount(30);
+  await expect(page.locator(".idea-row")).toHaveCount(10);
   await page.getByRole("tab", { name: "첫 매출 도전", exact: true }).click();
   await expect(
     page.getByRole("tab", { name: "첫 매출 도전", exact: true }),
@@ -68,7 +68,7 @@ test("saved items persist, comparison and suitability filters work", async ({
     .click();
   await page.getByLabel("주요 역량").selectOption("개발·데이터");
   await page.getByRole("button", { name: "이 조건으로 아이템 보기" }).click();
-  await expect(page.locator(".idea-row")).toHaveCount(14);
+  await expect(page.locator(".idea-row")).toHaveCount(22);
   await page
     .getByRole("textbox", { name: "아이템 검색" })
     .fill("존재하지않는아이템");

@@ -43,7 +43,7 @@ export function Discovery({ open }: { open: (i: Idea) => void }) {
         <p>
           기존 후보 {pool.length - trials.length}개와 국내외 공개 자료를 참고해
           기획한 새 상품 {trials.length}개를 함께 평가했습니다. 새 상품 중{" "}
-          {ideas.filter((i) => fresh.has(i.id)).length}개가 상위 30개에
+          {ideas.filter((i) => fresh.has(i.id)).length}개가 상위 50개에
           들었습니다. 각 후보는 판매 가설이며 후보 수만큼의 거래를 조사했다는
           뜻은 아닙니다.
         </p>
@@ -70,8 +70,8 @@ export function Discovery({ open }: { open: (i: Idea) => void }) {
               "1~2주에는 잠재 고객 5명과 시연을 준비하고 3~4주에 유료 견적을 제안합니다. 5~8주에는 납품 후 입금·재주문 여부를 확인합니다.",
             ],
             [
-              "06　점수로 30개 선정",
-              "네 가지 목적별 점수가 모두 60점 이상인 후보를 사업성 순으로 30개 선정합니다. 동점은 아이템 ID 오름차순입니다. 목적 전환은 선정된 30개의 순서만 바꿉니다.",
+              "06　점수로 50개 선정",
+              "네 가지 목적별 점수가 모두 60점 이상인 후보를 사업성 순으로 50개 선정합니다. 동점은 아이템 ID 오름차순입니다. 목적 전환은 선정된 50개의 순서만 바꿉니다.",
             ],
           ].map(([title, body]) => (
             <section key={title}>
@@ -97,7 +97,7 @@ export function Discovery({ open }: { open: (i: Idea) => void }) {
         </details>
         <h3>후보별 선정 결과</h3>
         <p>
-          사업성 최고 {score(sorted[0].scores)}점 · 30위 {cutoff}점 · 90점 이상{" "}
+          사업성 최고 {score(sorted[0].scores)}점 · 50위 {cutoff}점 · 90점 이상{" "}
           {sorted.filter((i) => score(i.scores) >= 90).length}개. 점수는 6가지
           항목의 편집 평가입니다. 별도 가산점은 없습니다.
         </p>
@@ -132,8 +132,8 @@ export function Discovery({ open }: { open: (i: Idea) => void }) {
                       ? "기준 미달 · 네 방식 중 최저 " + floor(i) + "점"
                       : "정원 초과 · " +
                         (score(i.scores) === cutoff
-                          ? "30위와 동점"
-                          : "30위보다 " +
+                          ? "50위와 동점"
+                          : "50위보다 " +
                             (cutoff - score(i.scores)) +
                             "점 낮음")}{" "}
                   · {i.sources[0].publisher}

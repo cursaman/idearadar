@@ -2,10 +2,10 @@ import { test, expect } from "@playwright/test";
 import { ideas, pool } from "../../lib/data";
 import { criteria, score, weights, type Mode } from "../../lib/ranking";
 test("all eligible recommendations have complete evidence and eight-week plans", () => {
-  expect(ideas).toHaveLength(30);
-  expect(new Set(ideas.map((i) => i.id)).size).toBe(30);
+  expect(ideas).toHaveLength(50);
+  expect(new Set(ideas.map((i) => i.id)).size).toBe(50);
   expect(new Set(ideas.flatMap((i) => i.sources.map((s) => s.url))).size).toBe(
-    26,
+    28,
   );
   for (const idea of ideas) {
     expect(idea.weeks, idea.id).toHaveLength(8);
@@ -74,9 +74,9 @@ test("AI rankings, customer search and review steps", async ({ page }) => {
     "data-ready",
     "true",
   );
-  await expect(page.locator(".buyer")).toHaveCount(30);
+  await expect(page.locator(".buyer")).toHaveCount(10);
   await page.getByRole("button", { name: "AI 활용만 보기" }).click();
-  await expect(page.locator(".idea-row")).toHaveCount(12);
+  await expect(page.locator(".idea-row")).toHaveCount(16);
   for (const name of [
     "첫 매출 도전",
     "반복 매출",
@@ -87,7 +87,7 @@ test("AI rankings, customer search and review steps", async ({ page }) => {
     const points = (
       await page.locator(".score-cell strong").allTextContents()
     ).map((x) => parseInt(x));
-    expect(points).toHaveLength(12);
+    expect(points).toHaveLength(16);
     expect(points.every((x, j) => x >= 60 && (!j || x <= points[j - 1]))).toBe(
       true,
     );
@@ -110,7 +110,7 @@ test("discovery ranks 101 distinct candidates", async ({ page }) => {
       .sort(
         (a, b) => score(b.scores) - score(a.scores) || a.id.localeCompare(b.id),
       )
-      .slice(0, 30)
+      .slice(0, 50)
       .map((i) => i.id),
   );
   await page.goto("/");
@@ -126,5 +126,34 @@ test("discovery ranks 101 distinct candidates", async ({ page }) => {
   await page.keyboard.press("Escape");
   await page.getByLabel("전체 후보 검색").clear();
   await page.locator(".screen-tabs button").nth(1).click();
-  await expect(page.locator(".screen-results button")).toHaveCount(30);
+  await expect(page.locator(".screen-results button")).toHaveCount(50);
+});
+test("rank ranges, all fifty, cross-page comparison and plan search", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".app-shell")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  const row = page.locator(".idea-row");
+  await row.first().locator("input").check();
+  await page.getByRole("button", { name: "41–50위" }).click();
+  await expect(row.first().locator(".rank")).toHaveText("41");
+  await expect(row.last().locator(".rank")).toHaveText("50");
+  await row.last().locator("input").check();
+  await page.getByRole("button", { name: "비교하기", exact: true }).click();
+  await expect(page.locator(".compare-grid article")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "50개 전체" }).click();
+  await expect(row).toHaveCount(50);
+  await page.getByRole("button", { name: "1–10위", exact: true }).click();
+  await page.getByLabel("아이템 검색").fill("스크린샷 6종");
+  await expect(row).toHaveCount(1);
+  await page
+    .getByRole("button", { name: "8주 실행 기획서", exact: true })
+    .click();
+  await expect(page.locator(".plan-card")).toHaveCount(50);
+  await page.getByLabel("기획서 검색").fill("인수인계 카드");
+  await expect(page.locator(".plan-card")).toHaveCount(1);
 });

@@ -139,6 +139,8 @@ function exportPlan(idea: Idea) {
 export default function Home() {
   const [view, setView] = useState<View>("ranking");
   const [mode, setMode] = useState<Mode>("balanced");
+  const [pageRange, setPageRange] = useState<number | null>(0);
+  const [planQuery, setPlanQuery] = useState("");
   const [onlyAI, setOnlyAI] = useState(false);
   const [category, setCategory] = useState("전체");
   const [query, setQuery] = useState("");
@@ -225,6 +227,8 @@ export default function Home() {
   }
   function navigate(next: View) {
     setView(next);
+    setPlanQuery("");
+    setPageRange(0);
     setCategory("전체");
     setOnlyAI(false);
     setQuery("");
@@ -246,6 +250,17 @@ export default function Home() {
       return [...old, id];
     });
   }
+  const browse =
+    view === "ranking" && !query && !onlyAI && !profile && category === "전체";
+  const start = browse && pageRange !== null ? pageRange : 0;
+  const visible =
+    browse && pageRange !== null ? filtered.slice(start, start + 10) : filtered;
+  const plans = ideas.filter((i) =>
+    [i.name, i.customer, i.category]
+      .join(" ")
+      .toLowerCase()
+      .includes(planQuery.trim().toLowerCase()),
+  );
   const highlights = filtered.filter((i) => i.ai);
   return (
     <div className="app-shell" data-ready={loaded}>
@@ -394,7 +409,7 @@ export default function Home() {
               </h1>
               <p>
                 {view === "ranking"
-                  ? "주요 고객과 제안 가격을 비교하고, AI 활용법과 8주 실행 계획을 확인하세요."
+                  ? "101개 후보에서 고른 사업 50개를 고객·제안 가격·8주 계획으로 비교하세요."
                   : view === "saved"
                     ? "저장한 아이템을 비교하고, 이번 주 실행할 하나를 골라보세요."
                     : view === "sources"
@@ -477,8 +492,22 @@ export default function Home() {
                   <span>04 운영 개선</span>
                 </div>
               </div>
+              <div className="plan-search">
+                <label className="search-input">
+                  <Search size={16} />
+                  <input
+                    type="search"
+                    aria-label="기획서 검색"
+                    placeholder="기획서·고객·분야 검색"
+                    value={planQuery}
+                    onChange={(e) => setPlanQuery(e.target.value)}
+                  />
+                </label>
+                <b>{plans.length}개 기획서</b>
+              </div>
+              {!plans.length && <p>일치하는 기획서가 없습니다.</p>}
               <div className="plan-grid">
-                {ideas.map((i) => {
+                {plans.map((i) => {
                   const n = done.filter((x) => x.startsWith(i.id + ":")).length;
                   return (
                     <article className="plan-card" key={i.id}>
@@ -553,7 +582,7 @@ export default function Home() {
               <section className="ranking-section" aria-label="아이템 순위">
                 <div className="section-heading">
                   <h2>
-                    {view === "saved" ? "저장한 아이템" : "사업 아이템 추천"}
+                    {view === "saved" ? "저장한 아이템" : "사업 아이템 순위"}
                     <span>{filtered.length}</span>
                   </h2>
                   <button
@@ -586,7 +615,10 @@ export default function Home() {
                         role="tab"
                         aria-selected={mode === m.id}
                         className={mode === m.id ? "selected" : ""}
-                        onClick={() => setMode(m.id)}
+                        onClick={() => {
+                          setMode(m.id);
+                          if (pageRange !== null) setPageRange(0);
+                        }}
                       >
                         {m.id === "balanced" && <Sparkles size={14} />}{" "}
                         {m.label}
@@ -649,11 +681,28 @@ export default function Home() {
                     평가
                   </span>
                 </div>
+                {browse && (
+                  <nav className="ranges" aria-label="순위 구간">
+                    {[0, 10, 20, 30, 40, null].map((n) => (
+                      <button
+                        key={n ?? "all"}
+                        aria-pressed={pageRange === n}
+                        onClick={() => setPageRange(n)}
+                      >
+                        {n === null
+                          ? "50개 전체"
+                          : n + 1 + "–" + (n + 10) + "위"}
+                      </button>
+                    ))}
+                  </nav>
+                )}
                 <div className="ranking-list">
-                  {filtered.map((i, index) => (
+                  {visible.map((i, index) => (
                     <article className="idea-row" key={i.id}>
-                      <div className={`rank ${index === 0 ? "first" : ""}`}>
-                        {String(index + 1).padStart(2, "0")}
+                      <div
+                        className={`rank ${start + index === 0 ? "first" : ""}`}
+                      >
+                        {String(start + index + 1).padStart(2, "0")}
                       </div>
                       <div className="row-type">
                         {i.ai && (
@@ -747,6 +796,31 @@ export default function Home() {
                     </article>
                   ))}
                 </div>
+                {browse && pageRange !== null && (
+                  <div className="range-footer">
+                    <button
+                      disabled={start === 0}
+                      onClick={() => {
+                        setPageRange(start - 10);
+                        document.querySelector(".ranges")?.scrollIntoView();
+                      }}
+                    >
+                      ← 이전 10개
+                    </button>
+                    <span>
+                      {start + 1}–{start + visible.length} / {ideas.length}
+                    </span>
+                    <button
+                      disabled={start + 10 >= ideas.length}
+                      onClick={() => {
+                        setPageRange(start + 10);
+                        document.querySelector(".ranges")?.scrollIntoView();
+                      }}
+                    >
+                      다음 10개 →
+                    </button>
+                  </div>
+                )}
                 {!filtered.length && (
                   <div className="empty-state">
                     <Search size={30} />
@@ -866,7 +940,7 @@ export default function Home() {
                 <h2>아이템 발굴과 평가 기준</h2>
                 <p className="modal-intro">
                   후보 {pool.length}개 중 네 가지 평가가 모두 60점 이상인
-                  아이템을 사업성 순으로 30개 선정합니다. 화면의 가중치는 현재
+                  아이템을 사업성 순으로 50개 선정합니다. 화면의 가중치는 현재
                   선택한 순위 기준입니다. 1인 사업자가 작은 유료 실험을
                   시작한다는 가정으로 평가했습니다. 자동 산출된 시장 통계나 성공
                   확률이 아닙니다.

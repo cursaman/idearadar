@@ -743,3 +743,67 @@ main#main-content {
     font-size: 18px;
   }
 }
+.ranges {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  border: 1px solid #dde4f4;
+  border-radius: 14px;
+  background: white;
+  padding: 5px;
+  margin: 0 0 17px;
+  scroll-margin-top: 82px;
+}
+.ranges button,
+.range-footer button {
+  background: none;
+  border: 0;
+  color: #4a5875;
+  font-weight: 650;
+  font-size: 14px;
+  padding: 10px 4px;
+  border-radius: 9px;
+}
+.ranges button:hover,
+.range-footer button:hover {
+  background: #eff2ff;
+}
+.ranges button[aria-pressed="true"] {
+  background: #1e2b5b;
+  color: white;
+}
+.range-footer,
+.plan-search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 18px 0;
+  color: #5e6884;
+}
+.range-footer button {
+  border: 1px solid #dbe2f0;
+  background: white;
+  padding: 10px 14px;
+}
+.range-footer button:disabled {
+  opacity: 0.4;
+}
+.plan-search .search-input {
+  width: min(70%, 450px);
+}
+@media (max-width: 680px) {
+  .ranges {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .ranges button,
+  .range-footer button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .range-footer,
+  .plan-search {
+    font-size: 12px;
+  }
+}
