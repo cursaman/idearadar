@@ -1,3 +1,4 @@
+import { seller } from "./seller";
 import { trials, enrich, select } from "./discovery";
 import { aiIdeas, flows, type Flow } from "./ai";
 import { packages } from "./packages";
@@ -822,6 +823,7 @@ const catalog: Idea[] = [
   ...additionalIdeas,
   ...packages,
   ...aiIdeas,
+  seller,
 ];
 
 export const pool = [...catalog.map(enrich), ...trials].map((i) => ({

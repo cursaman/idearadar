@@ -5,7 +5,7 @@ test("all eligible recommendations have complete evidence and eight-week plans",
   expect(ideas).toHaveLength(30);
   expect(new Set(ideas.map((i) => i.id)).size).toBe(30);
   expect(new Set(ideas.flatMap((i) => i.sources.map((s) => s.url))).size).toBe(
-    23,
+    26,
   );
   for (const idea of ideas) {
     expect(idea.weeks, idea.id).toHaveLength(8);
@@ -99,9 +99,9 @@ test("AI rankings, customer search and review steps", async ({ page }) => {
   await page.locator(".idea-title").click();
   await expect(page.locator(".workflow")).toContainText("사람이 검수할 일");
 });
-test("discovery ranks a hundred distinct candidates", async ({ page }) => {
-  expect(new Set(pool.map((i) => i.id)).size).toBe(100);
-  expect(new Set(pool.map((i) => i.name)).size).toBe(100);
+test("discovery ranks 101 distinct candidates", async ({ page }) => {
+  expect(new Set(pool.map((i) => i.id)).size).toBe(101);
+  expect(new Set(pool.map((i) => i.name)).size).toBe(101);
   const eligible = pool.filter((i) =>
     (Object.keys(weights) as Mode[]).every((m) => score(i.scores, m) >= 60),
   );
@@ -119,7 +119,7 @@ test("discovery ranks a hundred distinct candidates", async ({ page }) => {
     "true",
   );
   await page.locator(".discovery>summary").click();
-  await expect(page.locator(".screen-results button")).toHaveCount(100);
+  await expect(page.locator(".screen-results button")).toHaveCount(101);
   await page.getByLabel("전체 후보 검색").fill("쿠팡파트너스");
   await page.locator(".screen-results button").first().click();
   await expect(page.locator(".verdict")).toContainText("순위 밖");

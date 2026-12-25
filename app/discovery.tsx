@@ -44,8 +44,8 @@ export function Discovery({ open }: { open: (i: Idea) => void }) {
           기존 후보 {pool.length - trials.length}개와 국내외 공개 자료를 참고해
           기획한 새 상품 {trials.length}개를 함께 평가했습니다. 새 상품 중{" "}
           {ideas.filter((i) => fresh.has(i.id)).length}개가 상위 30개에
-          들었습니다. 각 후보는 판매 가설이며 100건의 거래를 조사했다는 뜻은
-          아닙니다.
+          들었습니다. 각 후보는 판매 가설이며 후보 수만큼의 거래를 조사했다는
+          뜻은 아닙니다.
         </p>
         <div className="route-grid">
           {[

@@ -112,7 +112,7 @@ test("desktop and mobile layouts have no horizontal overflow", async ({
   });
   await page.getByRole("button", { name: "메뉴 열기" }).click();
   await page.getByRole("button", { name: "근거 자료실", exact: true }).click();
-  await expect(page.locator(".source-card")).toHaveCount(34);
+  await expect(page.locator(".source-card")).toHaveCount(37);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

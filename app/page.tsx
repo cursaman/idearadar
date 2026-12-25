@@ -679,6 +679,17 @@ export default function Home() {
                           <span>{i.customer}</span>
                         </div>
                         <p>{i.short}</p>
+                        {i.id === "sellerradar" && (
+                          <a
+                            style={{ marginBottom: 10 }}
+                            className="text-link"
+                            target="_blank"
+                            rel="noreferrer"
+                            href="/sellerradar.html"
+                          >
+                            가격 비교 시제품 열기 ↗
+                          </a>
+                        )}
                         <div className="offer-price">{i.price}</div>
                         <div className="idea-meta">
                           <Evidence value={i.evidence} />
@@ -854,10 +865,11 @@ export default function Home() {
                 <span className="eyebrow">OUR METHODOLOGY</span>
                 <h2>아이템 발굴과 평가 기준</h2>
                 <p className="modal-intro">
-                  후보 100개 중 네 가지 평가가 모두 60점 이상인 아이템을 사업성
-                  순으로 30개 선정합니다. 화면의 가중치는 현재 선택한 순위
-                  기준입니다. 1인 사업자가 작은 유료 실험을 시작한다는 가정으로
-                  평가했습니다. 자동 산출된 시장 통계나 성공 확률이 아닙니다.
+                  후보 {pool.length}개 중 네 가지 평가가 모두 60점 이상인
+                  아이템을 사업성 순으로 30개 선정합니다. 화면의 가중치는 현재
+                  선택한 순위 기준입니다. 1인 사업자가 작은 유료 실험을
+                  시작한다는 가정으로 평가했습니다. 자동 산출된 시장 통계나 성공
+                  확률이 아닙니다.
                 </p>
                 <div className="method-formula">
                   항목별 0~5점 × 목적별 가중치 → 100점 환산
@@ -1072,6 +1084,25 @@ export default function Home() {
                   {dialog.tab === "overview" && (
                     <>
                       <Verdict idea={dialog.idea} />
+                      {dialog.idea.id === "sellerradar" && (
+                        <p style={{ marginBottom: 18 }}>
+                          <a
+                            className="button primary"
+                            href="/sellerradar.html"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            가격 비교 시제품 열기 ↗
+                          </a>{" "}
+                          <a
+                            className="button secondary"
+                            download
+                            href="/sellerradar.html"
+                          >
+                            오프라인용 저장
+                          </a>
+                        </p>
+                      )}
                       <div className="business-summary">
                         <div>
                           <span>주요 고객</span>
