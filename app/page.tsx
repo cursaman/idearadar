@@ -86,15 +86,7 @@ const iconMap = {
   film: Film,
   flag: Flag,
 };
-const categories = [
-  "전체",
-  "콘텐츠 제작",
-  "업무 자동화",
-  "개발 서비스",
-  "채널 운영",
-  "리서치",
-  "전문 가이드",
-];
+const categories = ["전체", ...new Set(ideas.map((idea) => idea.category))];
 const skills = [
   "모든 역량",
   "기획·운영",
