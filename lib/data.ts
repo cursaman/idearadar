@@ -1,3 +1,4 @@
+import { trials, enrich, select } from "./discovery";
 import { aiIdeas, flows, type Flow } from "./ai";
 import { packages } from "./packages";
 import { score, weights, type Mode } from "./ranking";
@@ -823,8 +824,8 @@ const catalog: Idea[] = [
   ...aiIdeas,
 ];
 
-export const ideas = catalog
-  .map((i) => ({ ...i, ai: i.ai ?? flows[i.id] }))
-  .filter((i) =>
-    (Object.keys(weights) as Mode[]).every((m) => score(i.scores, m) >= 60),
-  );
+export const pool = [...catalog.map(enrich), ...trials].map((i) => ({
+  ...i,
+  ai: i.ai ?? flows[i.id],
+}));
+export const ideas = select(pool);

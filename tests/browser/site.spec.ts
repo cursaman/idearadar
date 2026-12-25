@@ -68,7 +68,7 @@ test("saved items persist, comparison and suitability filters work", async ({
     .click();
   await page.getByLabel("주요 역량").selectOption("개발·데이터");
   await page.getByRole("button", { name: "이 조건으로 아이템 보기" }).click();
-  await expect(page.locator(".idea-row")).toHaveCount(12);
+  await expect(page.locator(".idea-row")).toHaveCount(14);
   await page
     .getByRole("textbox", { name: "아이템 검색" })
     .fill("존재하지않는아이템");
@@ -112,7 +112,7 @@ test("desktop and mobile layouts have no horizontal overflow", async ({
   });
   await page.getByRole("button", { name: "메뉴 열기" }).click();
   await page.getByRole("button", { name: "근거 자료실", exact: true }).click();
-  await expect(page.locator(".source-card")).toHaveCount(18);
+  await expect(page.locator(".source-card")).toHaveCount(34);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

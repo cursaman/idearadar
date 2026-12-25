@@ -584,3 +584,162 @@ main#main-content {
     white-space: nowrap;
   }
 }
+.discovery {
+  background: white;
+  border: 1px solid #d6def5;
+  border-radius: 16px;
+  margin: -12px 0 26px;
+  overflow: hidden;
+}
+.discovery > summary,
+.screen-results button,
+.screen-tabs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.discovery > summary {
+  padding: 16px 22px;
+  color: #303fb6;
+  cursor: pointer;
+  list-style: none;
+}
+.discovery > summary strong {
+  font-size: 16px;
+}
+.discovery > summary span {
+  margin-left: auto;
+  color: #536585;
+  font-weight: 600;
+}
+.discovery[open] > summary {
+  background: #edf1ff;
+}
+.discovery[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.discover-body {
+  padding: 24px;
+}
+.discover-body h2 {
+  font-size: 21px;
+  margin: 0;
+}
+.discover-body p,
+.verdict p {
+  color: #53607c;
+  line-height: 1.65;
+  font-size: 14px;
+  margin: 7px 0;
+}
+.route-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 18px 0;
+}
+.route-grid section,
+.verdict {
+  border-radius: 12px;
+  background: #f3f6ff;
+  padding: 16px;
+}
+.route-grid b,
+.bench a,
+.bench summary,
+.verdict strong {
+  color: #3344bf;
+}
+.bench article {
+  padding: 14px 0;
+  border-bottom: 1px solid #ddd;
+}
+.bench summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.screen-tabs {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0;
+}
+.screen-tabs button {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 11px;
+  background: #edf1fa;
+}
+.screen-tabs button[aria-pressed="true"] {
+  background: #344be7;
+  color: white;
+}
+.discover-body input {
+  width: 100%;
+  border: 1px solid #ccd5ee;
+  border-radius: 10px;
+  padding: 12px;
+}
+.screen-results {
+  max-height: 420px;
+  overflow: auto;
+  margin-top: 8px;
+  overscroll-behavior: contain;
+}
+.screen-results button {
+  width: 100%;
+  border: 0;
+  background: white;
+  border-bottom: 1px solid #e5e9f5;
+  padding: 13px 6px;
+  text-align: left;
+  font-weight: 650;
+}
+.screen-results button:hover {
+  background: #f5f8ff;
+}
+.screen-results small {
+  display: block;
+  color: #526080;
+  font-size: 13px;
+  margin-top: 5px;
+  font-weight: 400;
+}
+.screen-results b {
+  color: #354bec;
+  white-space: nowrap;
+}
+.screen-results svg {
+  margin-left: auto;
+  flex: none;
+}
+.verdict {
+  margin-bottom: 16px;
+}
+@media (max-width: 760px) {
+  .discovery {
+    margin: 4px 0 18px;
+  }
+  .route-grid {
+    grid-template-columns: 1fr;
+  }
+  .discovery > summary {
+    padding: 14px 10px;
+    gap: 5px;
+  }
+  .discovery > summary strong {
+    font-size: 14px;
+  }
+  .discovery > summary span,
+  .screen-tabs button {
+    font-size: 12px;
+  }
+  .discover-body {
+    padding: 14px;
+  }
+  .screen-tabs button {
+    padding: 7px;
+  }
+  .discover-body h2 {
+    font-size: 18px;
+  }
+}

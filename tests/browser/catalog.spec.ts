@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { ideas } from "../../lib/data";
+import { ideas, pool } from "../../lib/data";
 import { criteria, score, weights, type Mode } from "../../lib/ranking";
 test("all eligible recommendations have complete evidence and eight-week plans", () => {
   expect(ideas).toHaveLength(30);
   expect(new Set(ideas.map((i) => i.id)).size).toBe(30);
   expect(new Set(ideas.flatMap((i) => i.sources.map((s) => s.url))).size).toBe(
-    18,
+    23,
   );
   for (const idea of ideas) {
     expect(idea.weeks, idea.id).toHaveLength(8);
@@ -41,11 +41,11 @@ test("new categories, new plan export and saved progress work", async ({
     "data-ready",
     "true",
   );
-  await page.getByRole("button", { name: "교육·코칭", exact: true }).click();
+  await page.getByRole("button", { name: "디지털 상품", exact: true }).click();
   await expect(page.locator(".idea-row")).toHaveCount(1);
   await page
     .getByRole("button", {
-      name: "소기업 직원이 실제 보고서 1개를 완성하는 AI 실습 진행하기",
+      name: "AI로 학원 오답 유형별 복습지 만들기",
       exact: true,
     })
     .click();
@@ -57,11 +57,11 @@ test("new categories, new plan export and saved progress work", async ({
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "전체 기획서", exact: true }).click();
   expect((await download).suggestedFilename()).toBe(
-    "idearadar-ai-workshop-8week.md",
+    "idearadar-test-bank-8week.md",
   );
   await page.getByRole("button", { name: "닫기", exact: true }).click();
   await page.reload();
-  await page.getByRole("textbox", { name: "아이템 검색" }).fill("AI 실습");
+  await page.getByRole("textbox", { name: "아이템 검색" }).fill("복습지");
   await page.locator(".idea-title").click();
   await page.getByRole("tab", { name: "8주 실행 기획서", exact: true }).click();
   await expect(
@@ -76,7 +76,7 @@ test("AI rankings, customer search and review steps", async ({ page }) => {
   );
   await expect(page.locator(".buyer")).toHaveCount(30);
   await page.getByRole("button", { name: "AI 활용만 보기" }).click();
-  await expect(page.locator(".idea-row")).toHaveCount(18);
+  await expect(page.locator(".idea-row")).toHaveCount(12);
   for (const name of [
     "첫 매출 도전",
     "반복 매출",
@@ -87,7 +87,7 @@ test("AI rankings, customer search and review steps", async ({ page }) => {
     const points = (
       await page.locator(".score-cell strong").allTextContents()
     ).map((x) => parseInt(x));
-    expect(points).toHaveLength(18);
+    expect(points).toHaveLength(12);
     expect(points.every((x, j) => x >= 60 && (!j || x <= points[j - 1]))).toBe(
       true,
     );
@@ -98,4 +98,33 @@ test("AI rankings, customer search and review steps", async ({ page }) => {
   await expect(page.locator(".buyer")).toHaveCount(1);
   await page.locator(".idea-title").click();
   await expect(page.locator(".workflow")).toContainText("사람이 검수할 일");
+});
+test("discovery ranks a hundred distinct candidates", async ({ page }) => {
+  expect(new Set(pool.map((i) => i.id)).size).toBe(100);
+  expect(new Set(pool.map((i) => i.name)).size).toBe(100);
+  const eligible = pool.filter((i) =>
+    (Object.keys(weights) as Mode[]).every((m) => score(i.scores, m) >= 60),
+  );
+  expect(ideas.map((i) => i.id)).toEqual(
+    eligible
+      .sort(
+        (a, b) => score(b.scores) - score(a.scores) || a.id.localeCompare(b.id),
+      )
+      .slice(0, 30)
+      .map((i) => i.id),
+  );
+  await page.goto("/");
+  await expect(page.locator(".app-shell")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  await page.locator(".discovery>summary").click();
+  await expect(page.locator(".screen-results button")).toHaveCount(100);
+  await page.getByLabel("전체 후보 검색").fill("쿠팡파트너스");
+  await page.locator(".screen-results button").first().click();
+  await expect(page.locator(".verdict")).toContainText("순위 밖");
+  await page.keyboard.press("Escape");
+  await page.getByLabel("전체 후보 검색").clear();
+  await page.locator(".screen-tabs button").nth(1).click();
+  await expect(page.locator(".screen-results button")).toHaveCount(30);
 });

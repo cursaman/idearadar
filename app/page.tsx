@@ -44,8 +44,9 @@ import {
   BookOpen,
   RotateCcw,
 } from "lucide-react";
-import { ideas, checked, type Idea } from "@/lib/data";
-import { criteria, score, type Mode } from "@/lib/ranking";
+import { Discovery, Verdict } from "./discovery";
+import { ideas, pool, checked, type Idea } from "@/lib/data";
+import { criteria, score, weights, type Mode } from "@/lib/ranking";
 
 type View = "ranking" | "saved" | "sources" | "plans";
 type DialogState =
@@ -97,7 +98,7 @@ const skills = [
 ];
 const storageKey = "idearadar-state-v1";
 const sourceList = Array.from(
-  new Map(ideas.flatMap((i) => i.sources).map((s) => [s.url, s])).values(),
+  new Map(pool.flatMap((i) => i.sources).map((s) => [s.url, s])).values(),
 );
 
 function IdeaIcon({ idea, size = 22 }: { idea: Idea; size?: number }) {
@@ -161,7 +162,7 @@ export default function Home() {
         setSaved(
           raw.saved.filter(
             (x: unknown) =>
-              typeof x === "string" && ideas.some((i) => i.id === x),
+              typeof x === "string" && pool.some((i) => i.id === x),
           ),
         );
       if (Array.isArray(raw.done))
@@ -196,7 +197,7 @@ export default function Home() {
   }, [toast]);
   const filtered = useMemo(
     () =>
-      ideas
+      (view === "saved" ? pool : ideas)
         .filter(
           (i) =>
             (!onlyAI || !!i.ai) &&
@@ -416,7 +417,7 @@ export default function Home() {
                 <ShieldCheck size={19} />
                 <div>
                   <strong>
-                    공개 자료 {sourceList.length}개를 연결했습니다.
+                    전체 후보에 공개 자료 {sourceList.length}개를 연결했습니다.
                   </strong>
                   <p>
                     수동으로 조사한 자료입니다. 실시간 순위나 자동 갱신 데이터가
@@ -548,6 +549,7 @@ export default function Home() {
                     </ol>
                   </section>
                 )}
+              {view === "ranking" && <Discovery open={(i) => openIdea(i)} />}
               <section className="ranking-section" aria-label="아이템 순위">
                 <div className="section-heading">
                   <h2>
@@ -850,20 +852,21 @@ export default function Home() {
             {dialog.type === "method" && (
               <div className="modal-content">
                 <span className="eyebrow">OUR METHODOLOGY</span>
-                <h2>좋은 순위는 근거를 설명합니다.</h2>
+                <h2>아이템 발굴과 평가 기준</h2>
                 <p className="modal-intro">
-                  공개 자료를 읽고, 1인 사업자가 작은 유료 실험을 시작한다는
-                  가정으로 평가했습니다. 자동 산출된 시장 통계나 성공 확률이
-                  아닙니다.
+                  후보 100개 중 네 가지 평가가 모두 60점 이상인 아이템을 사업성
+                  순으로 30개 선정합니다. 화면의 가중치는 현재 선택한 순위
+                  기준입니다. 1인 사업자가 작은 유료 실험을 시작한다는 가정으로
+                  평가했습니다. 자동 산출된 시장 통계나 성공 확률이 아닙니다.
                 </p>
                 <div className="method-formula">
                   항목별 0~5점 × 목적별 가중치 → 100점 환산
                 </div>
-                {criteria.map((c) => (
+                {criteria.map((c, index) => (
                   <div className="criteria-row" key={c.key}>
                     <span>{c.label}</span>
                     <p>{c.description}</p>
-                    <strong>{c.weight}점</strong>
+                    <strong>{weights[mode][index]}점</strong>
                   </div>
                 ))}
                 <div className="notice">
@@ -963,7 +966,7 @@ export default function Home() {
                   }}
                 >
                   {compare.map((id) => {
-                    const i = ideas.find((x) => x.id === id)!;
+                    const i = pool.find((x) => x.id === id)!;
                     return (
                       <article key={id}>
                         <IdeaIcon idea={i} />
@@ -1068,6 +1071,7 @@ export default function Home() {
                 <div className="detail-body">
                   {dialog.tab === "overview" && (
                     <>
+                      <Verdict idea={dialog.idea} />
                       <div className="business-summary">
                         <div>
                           <span>주요 고객</span>
