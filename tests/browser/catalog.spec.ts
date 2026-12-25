@@ -157,3 +157,52 @@ test("rank ranges, all fifty, cross-page comparison and plan search", async ({
   await page.getByLabel("기획서 검색").fill("인수인계 카드");
   await expect(page.locator(".plan-card")).toHaveCount(1);
 });
+import { estimate, measured, preset, valid } from "../../lib/effort";
+test("hourly scenarios cover all offers and exclude empty records", () => {
+  for (const i of ideas) expect(valid(preset(i)!)).toBeTruthy();
+  expect(
+    estimate(preset(ideas.find((i) => i.id === "sellerradar")!)!).hourly,
+  ).toBe(28750);
+  expect(
+    measured({ received: 100, refunds: 0, costs: 0, hours: 0 }),
+  ).toBeUndefined();
+  expect(
+    measured({ received: 100, refunds: 50, costs: 70, hours: 2 })?.hourly,
+  ).toBe(-10);
+});
+test("hourly rank, custom assumptions and actual cash remain separate", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".app-shell")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  await page.getByRole("button", { name: "50개 전체" }).click();
+  const amounts = page.locator(".idea-row .amount");
+  await expect(amounts).toHaveCount(50);
+  const rates = (
+    await amounts.locator("div:first-child b").allTextContents()
+  ).map((t) => Number(t.replace(/[^0-9-]/g, "")));
+  expect(rates).toEqual([...rates].sort((a, b) => b - a));
+  await page.locator(".idea-title").first().click();
+  await page.getByLabel("건당 판매가 (원)").fill("1000000");
+  await page.getByLabel("건당 직접비 (원)").fill("0");
+  await page.getByLabel("영업·상담 (시간)").fill("0");
+  await page.getByLabel("제작 (시간)").fill("1");
+  await page.getByLabel("수정·지원 (시간)").fill("0");
+  await page.getByRole("button", { name: "순위에 적용" }).click();
+  await page.reload();
+  await expect(amounts.first()).toContainText("1,000,000원");
+  await page.getByRole("button", { name: "내 실적 시급" }).click();
+  await expect(amounts).toHaveCount(0);
+  await page.getByRole("button", { name: "건당 잔액", exact: true }).click();
+  await page.locator(".idea-title").first().click();
+  await page.getByRole("tab", { name: "8주 실행 기획서" }).click();
+  await page.getByLabel("실제 입금 (원)").fill("50000");
+  await page.getByLabel("총 작업시간").fill("2");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "내 실적 시급" }).click();
+  await expect(amounts).toHaveCount(1);
+  await expect(amounts.first()).toContainText("25,000원");
+});

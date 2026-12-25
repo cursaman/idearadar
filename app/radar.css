@@ -807,3 +807,123 @@ main#main-content {
     font-size: 12px;
   }
 }
+.money-modes,
+.amount,
+.effort-form > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.money-modes button {
+  font-weight: 700;
+  background: #fff;
+  border: 1px solid #ced8ed;
+  color: #455370;
+  border-radius: 10px;
+  padding: 9px 16px;
+}
+.money-modes button[aria-pressed="true"] {
+  background: #12664e;
+  color: white;
+  border-color: #12664e;
+}
+.money-help,
+.effort-form p {
+  font-size: 13px;
+  color: #546583;
+  line-height: 1.6;
+  margin: 10px 0 15px;
+}
+.amount {
+  margin: 12px 0 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eff8f6;
+  gap: 10px;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.amount div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.amount span {
+  font-size: 12px;
+  color: #48635f;
+}
+.amount b {
+  font-size: 15px;
+  color: #193d38;
+  letter-spacing: -0.5px;
+}
+.amount div:first-child b {
+  color: #067155;
+}
+.effort-form {
+  padding: 18px;
+  border: 1px solid #cce6de;
+  border-radius: 14px;
+  background: #f4faf8;
+  margin: 0 0 18px;
+}
+.effort-form h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.effort-form label {
+  font-size: 13px;
+  color: #395a51;
+  flex: 1 1 108px;
+}
+.effort-form input {
+  display: block;
+  font-size: 15px;
+  padding: 9px;
+  min-width: 0;
+  width: 100%;
+  color: #193d38;
+  background: white;
+  border: 1px solid #c4dcd5;
+  border-radius: 7px;
+  margin-top: 4px;
+}
+.effort-form strong {
+  display: block;
+  margin-top: 14px;
+  color: #12664e;
+}
+@media (max-width: 680px) {
+  .money-modes button {
+    padding: 9px 6px;
+    flex: 1;
+    font-size: 13px;
+  }
+  .money-modes {
+    gap: 5px;
+  }
+  .amount {
+    padding: 11px 8px;
+    gap: 7px;
+  }
+  .amount span {
+    font-size: 11px;
+  }
+  .amount b {
+    font-size: 13px;
+  }
+  .ai-feature li button {
+    gap: 6px;
+  }
+  .ai-feature li strong {
+    font-size: 11px;
+  }
+  .ai-feature li span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .money-help {
+    font-size: 12px;
+  }
+}

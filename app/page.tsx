@@ -44,6 +44,17 @@ import {
   BookOpen,
   RotateCcw,
 } from "lucide-react";
+import { EffortForm, Amount } from "./effort";
+import {
+  estimate,
+  measured,
+  preset,
+  valid,
+  won,
+  type Outcome,
+  type Assumption,
+  type Sort,
+} from "@/lib/effort";
 import { Discovery, Verdict } from "./discovery";
 import { ideas, pool, checked, type Idea } from "@/lib/data";
 import { criteria, score, weights, type Mode } from "@/lib/ranking";
@@ -138,6 +149,9 @@ function exportPlan(idea: Idea) {
 
 export default function Home() {
   const [view, setView] = useState<View>("ranking");
+  const [sort, setSort] = useState<Sort>("hourly");
+  const [custom, setCustom] = useState<Record<string, Assumption>>({});
+  const [actual, setActual] = useState<Record<string, Outcome>>({});
   const [mode, setMode] = useState<Mode>("balanced");
   const [pageRange, setPageRange] = useState<number | null>(0);
   const [planQuery, setPlanQuery] = useState("");
@@ -197,11 +211,77 @@ export default function Home() {
     const t = setTimeout(() => setToast(""), 2400);
     return () => clearTimeout(t);
   }, [toast]);
+  useEffect(() => {
+    if (dialog) return;
+    const values: Record<string, Outcome> = {};
+    for (const idea of pool) {
+      try {
+        const r = measured(
+          JSON.parse(
+            localStorage.getItem("idearadar-record-" + idea.id) || "null",
+          ),
+        );
+        if (r) values[idea.id] = r;
+      } catch {}
+    }
+    setActual(values);
+  }, [dialog]);
+  useEffect(() => {
+    try {
+      const store = JSON.parse(
+        localStorage.getItem("idearadar-effort-v1") || "{}",
+      );
+      setCustom(
+        Object.fromEntries(
+          ideas
+            .filter((i) => valid(store[i.id]))
+            .map((i) => [i.id, store[i.id]]),
+        ),
+      );
+    } catch {}
+  }, []);
+  function apply(id: string, a?: Assumption) {
+    const next = { ...custom };
+    if (a) next[id] = a;
+    else delete next[id];
+    setCustom(next);
+    setPageRange(0);
+    if (sort !== "balance") setSort("hourly");
+    try {
+      localStorage.setItem("idearadar-effort-v1", JSON.stringify(next));
+      setToast(
+        a
+          ? "내 가정을 반영해 순위를 계산했습니다."
+          : "기본 가정으로 복원했습니다.",
+      );
+    } catch {
+      setToast("현재 창에만 적용했습니다.");
+    }
+    setDialog(null);
+  }
+  const amounts = useMemo(() => {
+    const results: Record<string, Outcome> = {};
+    if (sort === "actual") return actual;
+    for (const i of ideas) {
+      const a = custom[i.id] ?? preset(i);
+      if (a) results[i.id] = estimate(a);
+    }
+    return results;
+  }, [custom, sort, actual]);
+  const basis =
+    sort === "score"
+      ? modes.find((m) => m.id === mode)!.label
+      : sort === "hourly"
+        ? "시간당 잔액"
+        : sort === "balance"
+          ? "건당 잔액"
+          : "내 실적 시급";
   const filtered = useMemo(
     () =>
       (view === "saved" ? pool : ideas)
         .filter(
           (i) =>
+            (sort !== "actual" || !!amounts[i.id]) &&
             (!onlyAI || !!i.ai) &&
             (view !== "saved" || saved.includes(i.id)) &&
             (category === "전체" || i.category === category) &&
@@ -215,10 +295,29 @@ export default function Home() {
         )
         .sort(
           (a, b) =>
+            (sort === "score"
+              ? 0
+              : (amounts[b.id]?.[sort === "balance" ? "balance" : "hourly"] ??
+                  -Infinity) -
+                (amounts[a.id]?.[sort === "balance" ? "balance" : "hourly"] ??
+                  -Infinity)) ||
             score(b.scores, mode) - score(a.scores, mode) ||
             a.id.localeCompare(b.id),
         ),
-    [view, onlyAI, saved, category, query, profile, budget, hours, skill, mode],
+    [
+      sort,
+      amounts,
+      view,
+      onlyAI,
+      saved,
+      category,
+      query,
+      profile,
+      budget,
+      hours,
+      skill,
+      mode,
+    ],
   );
   function toggleSaved(id: string) {
     setSaved((old) =>
@@ -251,7 +350,12 @@ export default function Home() {
     });
   }
   const browse =
-    view === "ranking" && !query && !onlyAI && !profile && category === "전체";
+    view === "ranking" &&
+    sort !== "actual" &&
+    !query &&
+    !onlyAI &&
+    !profile &&
+    category === "전체";
   const start = browse && pageRange !== null ? pageRange : 0;
   const visible =
     browse && pageRange !== null ? filtered.slice(start, start + 10) : filtered;
@@ -409,7 +513,7 @@ export default function Home() {
               </h1>
               <p>
                 {view === "ranking"
-                  ? "101개 후보에서 고른 사업 50개를 고객·제안 가격·8주 계획으로 비교하세요."
+                  ? "사업 50개의 시간당 잔액을 비교하고, 상세 화면에서 내 단가와 작업시간으로 바꿔보세요."
                   : view === "saved"
                     ? "저장한 아이템을 비교하고, 이번 주 실행할 하나를 골라보세요."
                     : view === "sources"
@@ -537,6 +641,7 @@ export default function Home() {
           ) : (
             <>
               {view === "ranking" &&
+                sort !== "actual" &&
                 !query &&
                 !profile &&
                 category === "전체" &&
@@ -547,7 +652,7 @@ export default function Home() {
                         <Sparkles size={17} /> AI 사업 추천
                       </b>
                       <h2>
-                        {modes.find((m) => m.id === mode)?.label} 기준
+                        {basis} {sort === "score" ? "기준" : "가정"}
                         <br />
                         AI 상위 3개
                       </h2>
@@ -570,7 +675,15 @@ export default function Home() {
                               {i.name}
                               <small>주요 고객 · {i.customer}</small>
                             </span>
-                            <strong>{score(i.scores, mode)}점</strong>
+                            <strong>
+                              {sort === "score"
+                                ? score(i.scores, mode) + "점"
+                                : won(
+                                    sort === "balance"
+                                      ? amounts[i.id].balance
+                                      : amounts[i.id].hourly,
+                                  ) + (sort === "balance" ? "/건" : "/시간")}
+                            </strong>
                             <ChevronRight size={17} />
                           </button>
                         </li>
@@ -603,6 +716,30 @@ export default function Home() {
                     <Sparkles size={15} /> AI 활용만 보기
                   </button>
                 </div>
+                <div className="money-modes">
+                  {(["hourly", "balance", "actual"] as const).map(
+                    (k, index) => (
+                      <button
+                        key={k}
+                        aria-pressed={sort === k}
+                        onClick={() => {
+                          setSort(k);
+                          setMode("balanced");
+                          setPageRange(0);
+                        }}
+                      >
+                        {["시간당 잔액", "건당 잔액", "내 실적 시급"][index]}
+                      </button>
+                    ),
+                  )}
+                </div>
+                {sort !== "score" && (
+                  <p className="money-help">
+                    {sort === "actual"
+                      ? "8주 기획서에 총시간을 입력한 내 기록만 표시합니다. (입금 − 환불 − 직접비) ÷ 총시간"
+                      : "가정 시나리오 · (건당 판매가 − 직접비) ÷ 영업·제작·수정 시간. 수주 1건 기준이며 미수주 위험·초기 투자·세금은 제외합니다."}
+                  </p>
+                )}
                 <div className="ranking-toolbar">
                   <div
                     className="mode-tabs"
@@ -613,9 +750,12 @@ export default function Home() {
                       <button
                         key={m.id}
                         role="tab"
-                        aria-selected={mode === m.id}
-                        className={mode === m.id ? "selected" : ""}
+                        aria-selected={sort === "score" && mode === m.id}
+                        className={
+                          sort === "score" && mode === m.id ? "selected" : ""
+                        }
                         onClick={() => {
+                          setSort("score");
                           setMode(m.id);
                           if (pageRange !== null) setPageRange(0);
                         }}
@@ -659,7 +799,7 @@ export default function Home() {
                   </div>
                   <span className="sort-label">
                     <ArrowDownWideNarrow size={14} />
-                    평가점수순
+                    {basis}순
                   </span>
                 </div>
                 {profile && (
@@ -675,7 +815,11 @@ export default function Home() {
                   </div>
                 )}
                 <div className="ranking-context">
-                  <span>{modes.find((m) => m.id === mode)?.desc}</span>
+                  <span>
+                    {sort === "score"
+                      ? modes.find((m) => m.id === mode)?.desc
+                      : "동점은 사업성 점수순 · 금액은 원 단위 반올림"}
+                  </span>
                   <span>
                     네 가지 순위 모두 60점 이상 · 가격은 제안 가설 · 점수는 편집
                     평가
@@ -739,7 +883,16 @@ export default function Home() {
                             가격 비교 시제품 열기 ↗
                           </a>
                         )}
-                        <div className="offer-price">{i.price}</div>
+                        <div className="offer-price">
+                          {custom[i.id]
+                            ? "내 가정 판매가 " + won(custom[i.id].price)
+                            : i.price}
+                        </div>
+                        <Amount
+                          result={amounts[i.id]}
+                          custom={!!custom[i.id]}
+                          actual={sort === "actual"}
+                        />
                         <div className="idea-meta">
                           <Evidence value={i.evidence} />
                           <span className="meta-divider" />
@@ -827,16 +980,21 @@ export default function Home() {
                     <h3>
                       {view === "saved" && !saved.length
                         ? "관심 있는 아이템을 저장해보세요."
-                        : "조건에 맞는 아이템이 없어요."}
+                        : sort === "actual"
+                          ? "조건에 맞는 실적이 없어요."
+                          : "조건에 맞는 아이템이 없어요."}
                     </h3>
                     <p>
                       {view === "saved" && !saved.length
                         ? "아이템 옆 북마크를 누르면 이곳에서 다시 볼 수 있습니다."
-                        : "검색어 또는 예산·시간·분야 조건을 넓혀보세요."}
+                        : sort === "actual"
+                          ? "아이템의 8주 실행 기획서에서 실제 입금과 총 작업시간을 기록하세요."
+                          : "검색어 또는 예산·시간·분야 조건을 넓혀보세요."}
                     </p>
                     <button
                       className="button secondary"
                       onClick={() => {
+                        if (sort === "actual") setSort("hourly");
                         setQuery("");
                         setCategory("전체");
                         setOnlyAI(false);
@@ -940,10 +1098,12 @@ export default function Home() {
                 <h2>아이템 발굴과 평가 기준</h2>
                 <p className="modal-intro">
                   후보 {pool.length}개 중 네 가지 평가가 모두 60점 이상인
-                  아이템을 사업성 순으로 50개 선정합니다. 화면의 가중치는 현재
-                  선택한 순위 기준입니다. 1인 사업자가 작은 유료 실험을
-                  시작한다는 가정으로 평가했습니다. 자동 산출된 시장 통계나 성공
-                  확률이 아닙니다.
+                  아이템을 사업성 순으로 50개 선정합니다. 금액 정렬은 선정된
+                  50개에 한해 별도 적용합니다. 첫 화면은 시간당 잔액 가정순이며
+                  실측 수익이나 성공률이 아닙니다. 아래 가중치는 현재 선택한
+                  순위 기준입니다. 1인 사업자가 작은 유료 실험을 시작한다는
+                  가정으로 평가했습니다. 자동 산출된 시장 통계나 성공 확률이
+                  아닙니다.
                 </p>
                 <div className="method-formula">
                   항목별 0~5점 × 목적별 가중치 → 100점 환산
@@ -1057,6 +1217,11 @@ export default function Home() {
                       <article key={id}>
                         <IdeaIcon idea={i} />
                         <h3>{i.name}</h3>
+                        <Amount
+                          result={amounts[i.id]}
+                          custom={!!custom[i.id]}
+                          actual={sort === "actual"}
+                        />
                         <div className="compare-score">
                           {score(i.scores, mode)}
                           <small>/100 편집 평가</small>
@@ -1158,6 +1323,14 @@ export default function Home() {
                   {dialog.tab === "overview" && (
                     <>
                       <Verdict idea={dialog.idea} />
+                      {preset(dialog.idea) && (
+                        <EffortForm
+                          key={dialog.idea.id}
+                          initial={preset(dialog.idea)!}
+                          custom={custom[dialog.idea.id]}
+                          save={(a) => apply(dialog.idea.id, a)}
+                        />
+                      )}
                       {dialog.idea.id === "sellerradar" && (
                         <p style={{ marginBottom: 18 }}>
                           <a
@@ -1396,7 +1569,12 @@ export default function Home() {
                           );
                         })}
                       </div>
-                      <RevenueExperiment idea={dialog.idea} />
+                      <RevenueExperiment
+                        idea={dialog.idea}
+                        assumption={
+                          custom[dialog.idea.id] ?? preset(dialog.idea)
+                        }
+                      />
                       <div className="notice">
                         <strong>결제가 없을 때의 다음 행동</strong>
                         <p>
@@ -1418,10 +1596,16 @@ export default function Home() {
   );
 }
 
-function RevenueExperiment({ idea }: { idea: Idea }) {
-  const [price, setPrice] = useState(150000);
-  const [count, setCount] = useState(3);
-  const [cost, setCost] = useState(100000);
+function RevenueExperiment({
+  idea,
+  assumption,
+}: {
+  idea: Idea;
+  assumption?: Assumption;
+}) {
+  const [price, setPrice] = useState(assumption?.price ?? 150000);
+  const [count, setCount] = useState(assumption ? 1 : 3);
+  const [cost, setCost] = useState(assumption?.cost ?? 100000);
   const revenue = price * count;
   return (
     <>

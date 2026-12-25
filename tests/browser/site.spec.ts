@@ -127,6 +127,7 @@ test("actual income records persist and remain separate from scenarios", async (
     "data-ready",
     "true",
   );
+  await page.getByLabel("아이템 검색").fill("상품 사진으로 광고영상");
   await page
     .getByRole("button", {
       name: "상품 사진으로 광고영상 3편 만들어주기",
@@ -144,6 +145,7 @@ test("actual income records persist and remain separate from scenarios", async (
     "data-ready",
     "true",
   );
+  await page.getByLabel("아이템 검색").fill("상품 사진으로 광고영상");
   await page
     .getByRole("button", {
       name: "상품 사진으로 광고영상 3편 만들어주기",
