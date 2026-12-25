@@ -1,6 +1,6 @@
 import type { Idea, Source } from "./data";
 
-const trades: Source = {
+export const trades: Source = {
   title: "2026 분야별 수요 기술·거래 분석",
   publisher: "Upwork",
   date: "2026.02.04 발표 · 2025년 거래",
@@ -11,7 +11,7 @@ const trades: Source = {
     "2025년 미국발 플랫폼 거래 분석입니다. 아래의 세부 패키지·국내 가격·고객 구매를 검증한 자료가 아닙니다.",
   kind: "거래·발주",
 };
-const searches: Source = {
+export const searches: Source = {
   title: "2026 콘텐츠·쇼핑몰·자동화 검색 동향",
   publisher: "Fiverr",
   date: "2026.09.13 설명 페이지 · 비교 기간 2025.05~2026.04",

@@ -200,7 +200,7 @@ export default function Home() {
           (i) =>
             (view !== "saved" || saved.includes(i.id)) &&
             (category === "전체" || i.category === category) &&
-            `${i.name} ${i.short} ${i.customer} ${i.skill}`
+            `${i.name} ${i.short} ${i.customer} ${i.skill} ${i.category} ${i.product}`
               .toLowerCase()
               .includes(query.toLowerCase()) &&
             (!profile ||
@@ -242,7 +242,7 @@ export default function Home() {
       return [...old, id];
     });
   }
-  const best = filtered[0];
+  const best = filtered.find((i) => i.id === "vercel-launch");
   return (
     <div className="app-shell" data-ready={loaded}>
       <aside className={`sidebar ${mobile ? "is-open" : ""}`}>
@@ -311,7 +311,7 @@ export default function Home() {
         </div>
         <a className="site-plan-download" href="/business-plan.md" download>
           <Download size={15} />
-          사이트의 8주 사업 기획서
+          사업 기획서
         </a>
         <div className="sidebar-bottom">
           <span className="avatar">IR</span>
@@ -339,7 +339,7 @@ export default function Home() {
             >
               <Menu size={21} />
             </button>
-            <span>워크스페이스</span>
+            <span>IdeaRadar</span>
             <ChevronRight size={14} />
             <strong>
               {view === "ranking"
@@ -366,16 +366,19 @@ export default function Home() {
           </div>
         </header>
         <main id="main-content">
+          <div className="asof">
+            조사 기준 {checked} · 근거 자료 {sourceList.length}건
+          </div>
           <div className="page-heading">
             <div>
               <div className="eyebrow">
                 <span />
-                RESEARCH TO ACTION
+                IDEA RADAR / 8 WEEK PLAYBOOK
               </div>
               <h1>
                 {view === "ranking" ? (
                   <>
-                    다음 사업, <span>근거부터.</span>
+                    어떤 사업을 <span>시작할까요?</span>
                   </>
                 ) : view === "saved" ? (
                   "가능성을 모아두세요."
@@ -387,7 +390,7 @@ export default function Home() {
               </h1>
               <p>
                 {view === "ranking"
-                  ? "누구에게, 무엇을 팔고, 어떻게 시작할지. 자료와 실행 계획으로 비교하세요."
+                  ? "고객과 판매 가격을 비교하고, 8주 계획으로 첫 매출을 실험하세요."
                   : view === "saved"
                     ? "저장한 아이템을 비교하고, 이번 주 실행할 하나를 골라보세요."
                     : view === "sources"
@@ -502,84 +505,59 @@ export default function Home() {
             <>
               {view === "ranking" && (
                 <>
-                  <div className="overview-strip">
-                    <div>
-                      <span className="stat-icon">
-                        <Layers3 size={18} />
-                      </span>
-                      <span>
-                        분석한 아이템
-                        <strong>
-                          {ideas.length}
-                          <small>개</small>
-                        </strong>
-                      </span>
-                    </div>
-                    <div>
-                      <span className="stat-icon">
-                        <FileCheck2 size={18} />
-                      </span>
-                      <span>
-                        연결된 근거 자료
-                        <strong>
-                          {sourceList.length}
-                          <small>개</small>
-                        </strong>
-                      </span>
-                    </div>
-                    <div>
-                      <span className="stat-icon">
-                        <ListChecks size={18} />
-                      </span>
-                      <span>
-                        아이템별 실행 계획
-                        <strong>
-                          8<small>주</small>
-                        </strong>
-                      </span>
-                    </div>
-                    <div className="stat-message">
-                      <ShieldCheck size={17} />
-                      <p>
-                        자료에서 확인한 사실과
-                        <br />
-                        <strong>편집 평가를 구분합니다.</strong>
-                      </p>
-                    </div>
-                  </div>
                   {best && (
-                    <section className="featured">
-                      <div className="featured-content">
-                        <div className="featured-label">
-                          <Sparkles size={14} />
-                          현재 조건의 첫 번째 추천 <span>EDITOR’S PICK</span>
-                        </div>
-                        <h2>{best.name}</h2>
-                        <p>{best.short}</p>
-                        <div className="featured-bottom">
-                          <Evidence value={best.evidence} />
-                          <span>
-                            <Clock3 size={14} />주 {best.hours}시간 가정
-                          </span>
-                          <button onClick={() => openIdea(best)}>
-                            추천 이유 보기 <ArrowUpRight size={16} />
+                    <section className="spot">
+                      <div>
+                        <b>
+                          <Sparkles size={16} /> 신규 웹 패키지 · 시범 구축 89만
+                          원
+                        </b>
+                        <h2>
+                          카탈로그를 검색 가능한
+                          <br />
+                          홈페이지로 바꿔주세요
+                        </h2>
+                        <p>
+                          Vercel 배포 · 도메인 연결 · 구글과 네이버 SEO · 제품
+                          검색
+                        </p>
+                        <div className="spot-actions">
+                          <button onClick={() => openIdea(best, "plan")}>
+                            8주 계획 보기 <ArrowRight size={17} />
+                          </button>
+                          <button
+                            onClick={() => {
+                              setCategory("웹 패키지");
+                              setQuery("");
+                              document
+                                .querySelector(".ranking-section")
+                                ?.scrollIntoView();
+                            }}
+                          >
+                            웹 패키지 모아보기
                           </button>
                         </div>
                       </div>
-                      <div className="radar-art" aria-hidden="true">
-                        <div className="radar-orbit orbit-1" />
-                        <div className="radar-orbit orbit-2" />
-                        <div className="radar-orbit orbit-3" />
-                        <div className="radar-sweep" />
-                        <span className="radar-dot one" />
-                        <span className="radar-dot two" />
-                        <span className="radar-dot three" />
-                        <div className="radar-center">
-                          <Target size={25} />
+                      <div className="mock" aria-hidden="true">
+                        <div>
+                          ● ● ● <em>parts.example</em>
                         </div>
-                        <span className="radar-caption">
-                          DISCOVER YOUR SIGNAL
+                        <strong>제품 찾기</strong>
+                        <span>
+                          <Search size={16} />
+                          정밀 베어링 <i>검색</i>
                         </span>
+                        <div className="parts">
+                          {["A-01", "A-02", "A-03"].map((n) => (
+                            <div key={n}>
+                              <div />
+                              {n}
+                            </div>
+                          ))}
+                        </div>
+                        <small>
+                          <Check size={17} /> 도메인 연결 완료
+                        </small>
                       </div>
                     </section>
                   )}
@@ -668,7 +646,9 @@ export default function Home() {
                 )}
                 <div className="ranking-context">
                   <span>{modes.find((m) => m.id === mode)?.desc}</span>
-                  <span>점수 = 편집 평가 · 수익 예측 아님</span>
+                  <span>
+                    모든 기준 50점 초과 · 가격은 제안 가설 · 점수는 편집 평가
+                  </span>
                 </div>
                 <div className="ranking-list">
                   {filtered.map((i, index) => (
@@ -688,6 +668,7 @@ export default function Home() {
                           <span className="category-pill">{i.category}</span>
                         </div>
                         <p>{i.short}</p>
+                        <div className="offer-price">{i.price}</div>
                         <div className="idea-meta">
                           <Evidence value={i.evidence} />
                           <span className="meta-divider" />

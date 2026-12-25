@@ -1,3 +1,5 @@
+import { packages } from "./packages";
+import { score, weights, type Mode } from "./ranking";
 import type { Scores } from "./ranking";
 import { additionalIdeas } from "./data-extra";
 export type Source = {
@@ -55,7 +57,7 @@ const fiverr: Source = {
   limit: "검색 증가율은 거래량·매출 증가율이 아닙니다. 플랫폼 자체 자료입니다.",
   kind: "검색·설문",
 };
-export const ideas: Idea[] = [
+const catalog: Idea[] = [
   {
     id: "product-video",
     name: "상품 사진으로 광고영상 3편 만들어주기",
@@ -815,4 +817,9 @@ export const ideas: Idea[] = [
     ],
   },
   ...additionalIdeas,
+  ...packages,
 ];
+
+export const ideas = catalog.filter((i) =>
+  (Object.keys(weights) as Mode[]).every((m) => score(i.scores, m) > 50),
+);

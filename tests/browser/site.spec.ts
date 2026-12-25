@@ -6,19 +6,21 @@ test("ranking, search, sources and playbook are connected", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "다음 사업, 근거부터." }),
+    page.getByRole("heading", { name: "어떤 사업을 시작할까요?" }),
   ).toBeVisible();
-  await expect(page.locator(".idea-row")).toHaveCount(20);
+  await expect(page.locator(".idea-row")).toHaveCount(24);
   await page.getByRole("tab", { name: "첫 매출 도전", exact: true }).click();
   await expect(
     page.getByRole("tab", { name: "첫 매출 도전", exact: true }),
   ).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("textbox", { name: "아이템 검색" }).fill("퍼팅");
+  await page.getByRole("textbox", { name: "아이템 검색" }).fill("Vercel");
   await expect(page.locator(".idea-row")).toHaveCount(1);
   await page.locator(".idea-title").click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByRole("tab", { name: "근거 자료 1" }).click();
-  await expect(page.getByText("이 자료로 단정할 수 없는 것")).toBeVisible();
+  await page.getByRole("tab", { name: "근거 자료 6" }).click();
+  await expect(
+    page.getByText("이 자료로 단정할 수 없는 것").first(),
+  ).toBeVisible();
   await page.getByRole("tab", { name: "8주 실행 기획서", exact: true }).click();
   await expect(page.locator(".week-card")).toHaveCount(8);
   await page
@@ -29,10 +31,12 @@ test("ranking, search, sources and playbook are connected", async ({
   ).toHaveAttribute("aria-pressed", "true");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "전체 기획서", exact: true }).click();
-  expect((await download).suggestedFilename()).toContain("golf-8week.md");
+  expect((await download).suggestedFilename()).toContain(
+    "vercel-launch-8week.md",
+  );
   await page.getByRole("button", { name: "닫기", exact: true }).click();
   await page.reload();
-  await page.getByRole("textbox", { name: "아이템 검색" }).fill("퍼팅");
+  await page.getByRole("textbox", { name: "아이템 검색" }).fill("Vercel");
   await page.locator(".idea-title").click();
   await page.getByRole("tab", { name: "8주 실행 기획서", exact: true }).click();
   await expect(
@@ -64,7 +68,7 @@ test("saved items persist, comparison and suitability filters work", async ({
     .click();
   await page.getByLabel("주요 역량").selectOption("개발·데이터");
   await page.getByRole("button", { name: "이 조건으로 아이템 보기" }).click();
-  await expect(page.locator(".idea-row")).toHaveCount(5);
+  await expect(page.locator(".idea-row")).toHaveCount(10);
   await page
     .getByRole("textbox", { name: "아이템 검색" })
     .fill("존재하지않는아이템");
@@ -95,7 +99,7 @@ test("desktop and mobile layouts have no horizontal overflow", async ({
     "true",
   );
   await expect(
-    page.getByRole("heading", { name: "다음 사업, 근거부터." }),
+    page.getByRole("heading", { name: "어떤 사업을 시작할까요?" }),
   ).toBeVisible();
   expect(
     await page.evaluate(
@@ -108,7 +112,7 @@ test("desktop and mobile layouts have no horizontal overflow", async ({
   });
   await page.getByRole("button", { name: "메뉴 열기" }).click();
   await page.getByRole("button", { name: "근거 자료실", exact: true }).click();
-  await expect(page.locator(".source-card")).toHaveCount(17);
+  await expect(page.locator(".source-card")).toHaveCount(20);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

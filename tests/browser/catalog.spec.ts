@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { ideas } from "../../lib/data";
 import { criteria, score, weights, type Mode } from "../../lib/ranking";
-test("all twenty recommendations have complete evidence and eight-week plans", () => {
-  expect(ideas).toHaveLength(20);
-  expect(new Set(ideas.map((i) => i.id)).size).toBe(20);
+test("all eligible recommendations have complete evidence and eight-week plans", () => {
+  expect(ideas).toHaveLength(24);
+  expect(new Set(ideas.map((i) => i.id)).size).toBe(24);
   expect(new Set(ideas.flatMap((i) => i.sources.map((s) => s.url))).size).toBe(
-    17,
+    20,
   );
   for (const idea of ideas) {
     expect(idea.weeks, idea.id).toHaveLength(8);
@@ -28,7 +28,7 @@ test("all twenty recommendations have complete evidence and eight-week plans", (
       expect(idea.scores[c.key]).toBeLessThanOrEqual(5);
     }
     for (const mode of Object.keys(weights) as Mode[]) {
-      expect(score(idea.scores, mode)).toBeGreaterThanOrEqual(0);
+      expect(score(idea.scores, mode)).toBeGreaterThan(50);
       expect(score(idea.scores, mode)).toBeLessThanOrEqual(100);
     }
   }

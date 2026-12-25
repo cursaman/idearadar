@@ -16,3 +16,4 @@ export default function RootLayout({
     </html>
   );
 }
+import "./radar.css";
